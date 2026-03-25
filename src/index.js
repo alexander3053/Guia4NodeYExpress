@@ -1,6 +1,8 @@
 import express from "express";
 
-import usersRouter from "./routes/users.js";
+import usersRouter from "./routes/usersRoutes.js";
+
+import { errorHandler } from "./middlewares/errorHandler.js";
 
 import dotenv from "dotenv";
 dotenv.config();
@@ -14,6 +16,8 @@ app.get("/", (req, res) => {
 });
 
 app.use("/users", usersRouter);
+
+app.use(errorHandler);
 
 app.listen(process.env.PORT || 3000, () => {
   console.log(

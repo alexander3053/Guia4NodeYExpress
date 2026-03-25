@@ -1,22 +1,19 @@
 import { pool } from "../db.js";
 
-export const getAllUsers = async (req, res) => {
-  try {
-    const result = await pool.query("select * from doc.usuarios");
-    res.json(result.rows);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
+import bcrypt from "bcryptjs";
+
+export const getAllUsers = async () => {
+  const result = await pool.query("select * from doc.usuarios");
+  return result.rows;
 };
 
-export const getUserByEmail = async (req, res) => {
-  const { email } = req.params;
+export const getUserByEmail = async (email) => {
   try {
     const result = await pool.query(
       `select * from doc.usuarios where email =$1`,
       [email],
     );
-    res.json(result.rows);
+    return result.rows;
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -40,6 +37,12 @@ export const postCrearUsuario = async (
   email,
   contrasenia,
 ) => {
+  const SALT_ROUNDS = 10;
+
+  const salt = bcrypt.genSaltSync(SALT_ROUNDS);
+
+  const contraseniaHashed = bcrypt.hashSync(contrasenia, salt);
+
   try {
     const query = `insert into doc.usuarios
     (nombre, documento, carnet, email, contrasenia, bloqueado, ultimo_login, activo) 
@@ -50,7 +53,7 @@ export const postCrearUsuario = async (
       documento,
       carnet,
       email,
-      contrasenia,
+      contraseniaHashed,
     ]);
 
     return result.rows[0];
@@ -75,25 +78,20 @@ export const actualizarUsuario = async (usuario) => {
 };
 
 export const eliminarUsuario = async (id_usuario) => {
-  try {
-    const usuarioAEliminar = await pool.query(
-      `select * from doc.usuarios where id_usuarios =$1`,
-      [id_usuario],
-    );
+  const usuarioAEliminar = await pool.query(
+    `select * from doc.usuarios where id_usuarios =$1`,
+    [id_usuario],
+  );
 
-    if (usuarioAEliminar.rowCount === 0)
-      throw new Error("Usuario no encontrado");
+  if (usuarioAEliminar.rowCount === 0) throw new Error("Usuario no encontrado");
 
-    const result = await pool.query(
-      "delete from doc.usuarios where id_usuarios =$1",
-      [id_usuario],
-    );
+  const result = await pool.query(
+    "delete from doc.usuarios where id_usuarios =$1",
+    [id_usuario],
+  );
 
-    return {
-      message: "Usuario eliminado correctamente",
-      usuario: usuarioAEliminar.rows[0],
-    };
-  } catch (error) {
-    return { error: error.message };
-  }
+  return {
+    message: "Usuario eliminado correctamente",
+    usuario: usuarioAEliminar.rows[0],
+  };
 };
